@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>週間予定表</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Meiryo', sans-serif;
+      background: #f0f4f8;
+      padding: 24px;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1.4rem;
+      color: #2c3e50;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    th {
+      background: #3498db;
+      color: white;
+      padding: 12px 8px;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    th.time-col { background: #2980b9; width: 80px; }
+    th.today { background: #e74c3c; }
+    td {
+      border: 1px solid #e0e0e0;
+      padding: 8px;
+      vertical-align: top;
+      min-height: 48px;
+      height: 48px;
+      font-size: 0.85rem;
+    }
+    td.time {
+      background: #f8f9fa;
+      text-align: center;
+      font-weight: bold;
+      color: #666;
+      width: 80px;
+    }
+    td.today-col { background: #fff5f5; }
+    td[contenteditable="true"]:hover { background: #f0f8ff; }
+    td[contenteditable="true"]:focus {
+      outline: 2px solid #3498db;
+      background: #e8f4fd;
+    }
+    .weekend { background: #fafafa; color: #999; }
+    .legend {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: #888;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>週間予定表（2026年5月25日〜5月31日）</h1>
+  <table>
+    <thead>
+      <tr>
+        <th class="time-col">時間</th>
+        <th>月 5/25</th>
+        <th>火 5/26</th>
+        <th>水 5/27</th>
+        <th class="today">木 5/28 ★</th>
+        <th>金 5/29</th>
+        <th class="weekend">土 5/30</th>
+        <th class="weekend">日 5/31</th>
+      </tr>
+    </thead>
+    <tbody id="schedule-body"></tbody>
+  </table>
+  <p class="legend">※ セルをクリックして予定を入力できます</p>
+
+  <script>
+    const hours = [];
+    for (let h = 7; h <= 21; h++) {
+      hours.push(`${String(h).padStart(2,'0')}:00`);
+    }
+
+    const tbody = document.getElementById('schedule-body');
+    const todayCol = 3;
+    const STORAGE_KEY = 'weekly-schedule-2026-w22';
+
+    function saveData() {
+      const data = {};
+      tbody.querySelectorAll('td[contenteditable]').forEach(td => {
+        const key = `${td.dataset.row}-${td.dataset.col}`;
+        data[key] = td.innerText;
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return {};
+      try { return JSON.parse(raw); } catch { return {}; }
+    }
+
+    const saved = loadData();
+
+    hours.forEach((hour, rowIdx) => {
+      const tr = document.createElement('tr');
+      const tdTime = document.createElement('td');
+      tdTime.className = 'time';
+      tdTime.textContent = hour;
+      tr.appendChild(tdTime);
+
+      for (let d = 0; d < 7; d++) {
+        const td = document.createElement('td');
+        td.contentEditable = 'true';
+        td.dataset.row = rowIdx;
+        td.dataset.col = d;
+        if (d === todayCol) td.classList.add('today-col');
+        if (d >= 5) td.classList.add('weekend');
+        const key = `${rowIdx}-${d}`;
+        if (saved[key]) td.innerText = saved[key];
+        td.addEventListener('input', saveData);
+        tr.appendChild(td);
+      }
+
+      tbody.appendChild(tr);
+    });
+  </script>
+</body>
+</html>
